@@ -1,0 +1,806 @@
+python3 - << 'PYEOF'
+with open('/tmp/icon_b64.txt') as f:
+    img_b64 = f.read().strip()
+with open('/tmp/manifest_b64.txt') as f:
+    manifest_b64 = f.read().strip()
+
+html = f'''<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+  <title>FitPlan</title>
+  <link rel="apple-touch-icon" href="data:image/jpeg;base64,{img_b64}"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="FitPlan"/>
+  <link rel="manifest" href="data:application/json;base64,{manifest_b64}"/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{{box-sizing:border-box;margin:0;padding:0}}
+:root{{
+  --bg:#0D0D0D;--surface:#181818;--card:#1F1F1F;--border:#2A2A2A;
+  --orange:#FF5722;--orange2:#FF8A65;--text:#F0F0F0;--muted:#888;--green:#4CAF50;
+}}
+body{{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;padding-bottom:env(safe-area-inset-bottom,24px)}}
+
+/* HEADER */
+header{{background:linear-gradient(135deg,#1a0a00 0%,#0D0D0D 60%);padding:36px 20px 18px;border-bottom:1px solid #2d1500;position:relative;overflow:hidden}}
+header::before{{content:'';position:absolute;top:-60px;right:-40px;width:220px;height:220px;background:radial-gradient(circle,rgba(255,87,34,.2) 0%,transparent 70%);pointer-events:none}}
+.header-label{{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--orange);margin-bottom:6px}}
+header h1{{font-family:'Bebas Neue',sans-serif;font-size:clamp(40px,10vw,54px);letter-spacing:2px;line-height:1}}
+header h1 span{{color:var(--orange)}}
+.header-goal{{margin-top:6px;font-size:12px;color:var(--orange2);font-weight:600;letter-spacing:.5px}}
+
+/* STATS BAR */
+.stats-bar{{display:flex;gap:8px;margin-top:14px}}
+.stat-chip{{flex:1;border-radius:10px;padding:9px 10px;text-align:center}}
+.stat-chip.cal{{background:rgba(255,87,34,.12);border:1px solid rgba(255,87,34,.3)}}
+.stat-chip.prot{{background:rgba(255,140,0,.1);border:1px solid rgba(255,140,0,.25)}}
+.stat-chip.sleep{{background:rgba(100,180,255,.1);border:1px solid rgba(100,180,255,.25)}}
+.stat-chip .sv{{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;line-height:1}}
+.stat-chip.cal .sv{{color:var(--orange)}}
+.stat-chip.prot .sv{{color:#FFB74D}}
+.stat-chip.sleep .sv{{color:#90CAF9}}
+.stat-chip .sl{{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-top:2px}}
+
+/* WEEK STRIP */
+.week-strip{{display:flex;gap:6px;padding:14px 20px;overflow-x:auto;scrollbar-width:none;background:var(--surface);border-bottom:1px solid var(--border)}}
+.week-strip::-webkit-scrollbar{{display:none}}
+.day-pill{{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--border);cursor:pointer;transition:all .2s;background:var(--card);min-width:56px}}
+.day-pill .day-letter{{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}}
+.day-pill .day-dot{{width:7px;height:7px;border-radius:50%;background:var(--border)}}
+.day-pill .dc{{font-size:9px;color:var(--green);font-weight:700;min-height:11px}}
+.day-pill.active{{border-color:var(--orange);background:rgba(255,87,34,.12)}}
+.day-pill.active .day-letter{{color:var(--orange)}}
+.day-pill.active .day-dot{{background:var(--orange);box-shadow:0 0 6px var(--orange)}}
+.day-pill.rest{{opacity:.4}}
+
+/* MAIN */
+main{{padding:20px;max-width:680px;margin:0 auto}}
+.day-section{{display:none}}
+.day-section.visible{{display:block}}
+.day-header{{margin-bottom:18px}}
+.day-tag{{display:inline-block;background:var(--orange);color:#fff;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:3px 10px;border-radius:20px;margin-bottom:8px}}
+.day-header h2{{font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:1.5px;line-height:1}}
+.day-header p{{font-size:12px;color:var(--muted);margin-top:4px}}
+
+/* RESET BANNER */
+.reset-banner{{background:rgba(255,87,34,.06);border:1px solid rgba(255,87,34,.15);border-radius:12px;padding:9px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px;font-size:11px;color:var(--muted)}}
+.reset-banner span{{font-size:15px}}
+
+/* PROGRESS */
+.progress-bar-wrap{{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:18px}}
+.pb-top{{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}}
+.pb-label{{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1px}}
+.pb-count{{font-size:13px;font-weight:700;color:var(--orange)}}
+.pb-track{{height:6px;background:var(--border);border-radius:10px;overflow:hidden}}
+.pb-fill{{height:100%;background:linear-gradient(90deg,var(--orange),var(--orange2));border-radius:10px;transition:width .4s ease;width:0%}}
+
+/* EXERCISE CARD */
+.exercise-card{{background:var(--card);border:1px solid var(--border);border-radius:16px;margin-bottom:12px;overflow:hidden;transition:border-color .2s}}
+.exercise-card.done{{border-color:var(--green);opacity:.6}}
+.exercise-header{{display:flex;align-items:center;gap:14px;padding:15px;cursor:pointer;user-select:none}}
+.ex-icon{{width:40px;height:40px;border-radius:10px;background:rgba(255,87,34,.15);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}}
+.ex-info{{flex:1;min-width:0}}
+.ex-name{{font-size:14px;font-weight:700;line-height:1.2}}
+.ex-meta{{font-size:11px;color:var(--orange2);margin-top:3px;font-weight:600}}
+.ex-chevron{{font-size:11px;color:var(--muted);transition:transform .25s}}
+.exercise-card.open .ex-chevron{{transform:rotate(90deg)}}
+.exercise-body{{display:none;padding:0 15px 15px;border-top:1px solid var(--border)}}
+.exercise-card.open .exercise-body{{display:block}}
+.ex-section-title{{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:12px 0 7px}}
+.ex-desc{{font-size:12px;line-height:1.6;color:#ccc}}
+.steps-list{{list-style:none;display:flex;flex-direction:column;gap:7px}}
+.steps-list li{{display:flex;gap:9px;font-size:12px;line-height:1.5;color:#ccc}}
+.step-num{{flex-shrink:0;width:19px;height:19px;background:var(--orange);border-radius:50%;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}}
+.tip-box{{background:rgba(255,87,34,.08);border-left:3px solid var(--orange);border-radius:0 8px 8px 0;padding:9px 11px;font-size:11px;color:var(--orange2);line-height:1.5}}
+.sets-row{{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}}
+.set-badge{{background:rgba(255,87,34,.12);border:1px solid rgba(255,87,34,.3);border-radius:8px;padding:4px 9px;font-size:11px;font-weight:600;color:var(--orange2)}}
+.db-badge{{display:inline-flex;align-items:center;gap:5px;background:rgba(100,180,255,.1);border:1px solid rgba(100,180,255,.25);border-radius:8px;padding:3px 8px;font-size:10px;font-weight:600;color:#90CAF9;margin-top:7px;margin-bottom:2px}}
+.rest-info{{display:flex;align-items:center;gap:9px;background:rgba(255,87,34,.07);border:1px dashed rgba(255,87,34,.25);border-radius:9px;padding:9px 11px;margin-top:9px}}
+.rest-icon-b{{font-size:16px;flex-shrink:0}}
+.rest-text{{font-size:11px;line-height:1.5}}
+.rest-text strong{{color:var(--orange2);font-size:12px}}
+.rest-text span{{color:var(--muted)}}
+.done-btn{{margin-top:12px;width:100%;padding:9px;border-radius:10px;border:1.5px solid var(--green);background:transparent;color:var(--green);font-size:12px;font-weight:700;cursor:pointer;transition:background .2s,color .2s}}
+.done-btn:hover,.exercise-card.done .done-btn{{background:var(--green);color:#fff}}
+
+/* REST DAY */
+.rest-day{{text-align:center;padding:60px 20px}}
+.rest-day .rest-icon{{font-size:52px;margin-bottom:14px}}
+.rest-day h2{{font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:2px;margin-bottom:8px}}
+.rest-day p{{color:var(--muted);font-size:13px;line-height:1.6}}
+
+/* NUTRITION */
+.nutrition-banner{{background:linear-gradient(135deg,#1a2a1a,#0f1a0f);border:1px solid #2d4a2d;border-radius:16px;padding:16px;margin-top:22px}}
+.nutrition-banner h3{{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;color:#81C784;margin-bottom:7px}}
+.nutrition-banner p{{font-size:12px;color:#aaa;line-height:1.6}}
+.nutrition-grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:11px}}
+.nutri-item{{background:rgba(129,199,132,.08);border-radius:9px;padding:9px;text-align:center}}
+.nutri-value{{font-size:17px;font-weight:700;color:#81C784}}
+.nutri-label{{font-size:9px;color:#666;margin-top:2px;text-transform:uppercase;letter-spacing:1px}}
+
+@media(prefers-reduced-motion:reduce){{*{{transition:none!important;animation:none!important}}}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-label">Programme Maison</div>
+  <h1>FIT<span>PLAN</span></h1>
+  <div class="header-goal">🎯 Objectif : Pectoraux sculptés · Six-pack · Épaules larges</div>
+  <div class="stats-bar">
+    <div class="stat-chip cal"><div class="sv">2 200</div><div class="sl">Calories/jour</div></div>
+    <div class="stat-chip prot"><div class="sv">130g</div><div class="sl">Protéines/j</div></div>
+    <div class="stat-chip sleep"><div class="sv">8h</div><div class="sl">Sommeil min.</div></div>
+  </div>
+</header>
+
+<div class="week-strip">
+  <div class="day-pill active" data-day="lundi"><span class="day-letter">LUN</span><div class="day-dot"></div><div class="dc" id="dc-lundi"></div></div>
+  <div class="day-pill" data-day="mardi"><span class="day-letter">MAR</span><div class="day-dot"></div><div class="dc" id="dc-mardi"></div></div>
+  <div class="day-pill" data-day="mercredi"><span class="day-letter">MER</span><div class="day-dot"></div><div class="dc" id="dc-mercredi"></div></div>
+  <div class="day-pill" data-day="jeudi"><span class="day-letter">JEU</span><div class="day-dot"></div><div class="dc" id="dc-jeudi"></div></div>
+  <div class="day-pill" data-day="vendredi"><span class="day-letter">VEN</span><div class="day-dot"></div><div class="dc" id="dc-vendredi"></div></div>
+  <div class="day-pill rest" data-day="samedi"><span class="day-letter">SAM</span><div class="day-dot"></div><div class="dc"></div></div>
+  <div class="day-pill rest" data-day="dimanche"><span class="day-letter">DIM</span><div class="day-dot"></div><div class="dc"></div></div>
+</div>
+
+<main>
+
+<!-- ═══════════════ LUNDI ═══════════════ -->
+<section class="day-section visible" id="section-lundi">
+  <div class="day-header"><span class="day-tag">Lundi</span><h2>Pectoraux · Épaules · Triceps</h2><p>Séance poussée — développer l'épaisseur et la définition du torse</p></div>
+  <div class="reset-banner"><span>🔄</span><div>Progression sauvegardée · Remise à zéro automatique chaque lundi à minuit</div></div>
+  <div class="progress-bar-wrap"><div class="pb-top"><span class="pb-label">Progression</span><span class="pb-count" id="count-lundi">0 / 7</span></div><div class="pb-track"><div class="pb-fill" id="bar-lundi"></div></div></div>
+
+  <div class="exercise-card" data-section="lundi" data-id="l1">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🏋️</div><div class="ex-info"><div class="ex-name">Développé couché au sol (Floor Press)</div><div class="ex-meta">4 séries · 10–12 reps · Haltères</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Exercice fondateur pour l'épaisseur des pectoraux. L'haltère permet une amplitude naturelle et sollicite chaque pec indépendamment.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Allongé au sol, haltères au niveau de la poitrine, coudes à 45° du corps.</li>
+        <li><span class="step-num">2</span>Pousse les haltères vers le haut en les rapprochant légèrement au sommet — contracte fort les pecs.</li>
+        <li><span class="step-num">3</span>Descends lentement (3 sec) jusqu'au sol. Pause 1 sec, répète.</li>
+      </ul>
+      <div class="ex-section-title">Charge</div>
+      <div class="sets-row"><span class="set-badge">S1 — 12 reps (léger)</span><span class="set-badge">S2 — 10 reps</span><span class="set-badge">S3 — 10 reps</span><span class="set-badge">S4 — 8 reps (lourd)</span></div>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Commence à 8–10 kg/haltère. Objectif : sentir les pecs travailler, pas les épaules. Serre les omoplates ensemble avant de pousser.</div>
+      <span class="db-badge">🏋️ Haltères indispensables</span>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 90 sec</strong><br><span>Repos entre exercices : 2–3 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="lundi" data-id="l2">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🦋</div><div class="ex-info"><div class="ex-name">Flies au sol (Ouvertures pectoraux)</div><div class="ex-meta">3 séries · 12–15 reps · Haltères</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Isole et étire les pectoraux en profondeur. Développe la largeur et la définition du torse — crucial pour le look "pecs carrés".</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Allongé au sol, haltères bras tendus au-dessus de la poitrine, paumes face à face.</li>
+        <li><span class="step-num">2</span>Ouvre les bras en arc de cercle vers le sol, coudes légèrement fléchis. Étire bien les pecs.</li>
+        <li><span class="step-num">3</span>Ramène les haltères en contractant les pecs — pense à "serrer un arbre".</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Poids léger (5–7 kg). L'amplitude et la contraction comptent plus que la charge. Descend aussi bas que le confort le permet.</div>
+      <span class="db-badge">🏋️ Haltères indispensables</span>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 60 sec</strong><br><span>Repos entre exercices : 2–3 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="lundi" data-id="l3">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🔥</div><div class="ex-info"><div class="ex-name">Pompes déclinées (pieds surélevés)</div><div class="ex-meta">3 séries · 12 reps</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Cible les pectoraux SUPÉRIEURS — la partie qui donne l'effet "pecs bombés" visible en T-shirt.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Mains au sol, pieds posés sur le canapé/chaise (40–50 cm de hauteur).</li>
+        <li><span class="step-num">2</span>Corps droit, abdos serrés. Descend lentement la poitrine vers le sol.</li>
+        <li><span class="step-num">3</span>Remonte en explosant, contraction maximale en haut.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Plus les pieds sont hauts, plus le haut des pecs travaille. Ajoute un sac lest si trop facile.</div>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 90 sec</strong><br><span>Repos entre exercices : 2–3 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="lundi" data-id="l4">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🏋️</div><div class="ex-info"><div class="ex-name">Développé épaules haltères (assis)</div><div class="ex-meta">3 séries · 10–12 reps · Haltères</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Développe les épaules rondes et larges qui donnent le ratio taille/épaules en V — essentiel pour le physique ciblé.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Assis sur une chaise, dos droit, haltères à hauteur d'épaules, coudes à 90°.</li>
+        <li><span class="step-num">2</span>Pousse les haltères vers le haut jusqu'à extension quasi complète.</li>
+        <li><span class="step-num">3</span>Redescend lentement (2–3 sec), contrôle total.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">6–10 kg selon le niveau. Ne bloque pas les coudes en haut. Dos droit, ne cambre pas les lombaires.</div>
+      <span class="db-badge">🏋️ Haltères indispensables</span>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 90 sec</strong><br><span>Repos entre exercices : 2–3 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="lundi" data-id="l5">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">⬆️</div><div class="ex-info"><div class="ex-name">Élévations latérales (épaules)</div><div class="ex-meta">4 séries · 15 reps · Haltères légers</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Isole le deltoïde médian — la partie qui donne la largeur des épaules et l'effet "boulder shoulders".</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Debout, haltères le long du corps, légère flexion des coudes.</li>
+        <li><span class="step-num">2</span>Lève les bras sur les côtés jusqu'à hauteur des épaules — poignets légèrement inclinés vers le bas (comme verser de l'eau).</li>
+        <li><span class="step-num">3</span>Redescend lentement (3 sec). Pas d'élan, mouvement contrôlé.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">4–6 kg max. Très peu de poids nécessaire. Si tu te tortilles, c'est trop lourd. Focus sur la brûlure du deltoïde.</div>
+      <span class="db-badge">🏋️ Haltères légers (3–6 kg)</span>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 60 sec</strong><br><span>Repos entre exercices : 2–3 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="lundi" data-id="l6">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">⚡</div><div class="ex-info"><div class="ex-name">Extension triceps au-dessus de la tête</div><div class="ex-meta">3 séries · 12 reps · Haltère</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Cible le chef long du triceps — donne du volume et de la définition à l'arrière du bras.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Debout ou assis, tiens un haltère à deux mains au-dessus de la tête.</li>
+        <li><span class="step-num">2</span>Plie les coudes pour descendre l'haltère derrière la tête — coudes pointent vers le plafond.</li>
+        <li><span class="step-num">3</span>Remonte en contractant le triceps. Coudes fixes, seuls les avant-bras bougent.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">8–12 kg. Coudes proches de la tête tout au long. Poids contrôlé, amplitude complète.</div>
+      <span class="db-badge">🏋️ Haltère recommandé</span>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 60 sec</strong><br><span>Repos entre exercices : 2–3 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="lundi" data-id="l7">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🤸</div><div class="ex-info"><div class="ex-name">Dips sur chaise (triceps)</div><div class="ex-meta">3 séries · 15 reps</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Exercice polyarticulaire pour les triceps et le bas des pectoraux. Finition parfaite pour la séance.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Mains sur le bord d'une chaise stable, jambes tendues devant.</li>
+        <li><span class="step-num">2</span>Descend en pliant les coudes à 90°, dos proche de la chaise.</li>
+        <li><span class="step-num">3</span>Remonte en poussant sur les paumes. Sans balancement.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Pour progresser : leste les genoux avec un haltère ou un livre lourd.</div>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 60 sec</strong><br><span>Repos entre exercices : 2–3 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ MARDI ═══════════════ -->
+<section class="day-section" id="section-mardi">
+  <div class="day-header"><span class="day-tag">Mardi</span><h2>Dos · Biceps</h2><p>Séance traction — épaisseur du dos et définition des bras</p></div>
+  <div class="progress-bar-wrap"><div class="pb-top"><span class="pb-label">Progression</span><span class="pb-count" id="count-mardi">0 / 5</span></div><div class="pb-track"><div class="pb-fill" id="bar-mardi"></div></div></div>
+
+  <div class="exercise-card" data-section="mardi" data-id="m1">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🔗</div><div class="ex-info"><div class="ex-name">Tractions / Australian pull-ups</div><div class="ex-meta">4 séries · max reps</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Meilleur exercice pour le dos à la maison. Développe le grand dorsal, responsable du fameux "dos en V".</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Glisse sous une table solide, saisis le bord, corps incliné, talons au sol.</li>
+        <li><span class="step-num">2</span>Tire ta poitrine vers la table en contractant les omoplates ensemble.</li>
+        <li><span class="step-num">3</span>Redescend lentement (3 sec), bras quasi-tendus.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Plus ton corps est horizontal, plus c'est difficile. Investissement n°1 : une barre de traction pour porte (20€).</div>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 90–120 sec</strong><br><span>Repos entre exercices : 2–3 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="mardi" data-id="m2">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🌊</div><div class="ex-info"><div class="ex-name">Rowing haltère (Bent-over row)</div><div class="ex-meta">4 séries · 10–12 reps · Haltères</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Développe l'épaisseur du dos (rhomboïdes, trapèzes, grand dorsal). Donne le dos structuré et musclé visible sur le physique cible.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Buste penché à 45°, dos droit, haltères bras tendus.</li>
+        <li><span class="step-num">2</span>Tire les haltères vers le ventre en contractant les omoplates — coudes proches du corps.</li>
+        <li><span class="step-num">3</span>Redescend lentement (3 sec). Pas de balancement du dos.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">10–14 kg/haltère. Pense à "écraser une noix entre tes omoplates" en haut du mouvement.</div>
+      <span class="db-badge">🏋️ Haltères indispensables</span>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 90 sec</strong><br><span>Repos entre exercices : 2–3 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="mardi" data-id="m3">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🌊</div><div class="ex-info"><div class="ex-name">Pull-over haltère au sol</div><div class="ex-meta">3 séries · 12 reps · Haltère</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Grand dorsal + expansion de la cage thoracique. Donne la profondeur du torse visible sur le physique cible.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Allongé, haltère à deux mains au-dessus de la poitrine, bras quasi-tendus.</li>
+        <li><span class="step-num">2</span>Descend l'haltère derrière la tête en arc de cercle — étire bien le grand dorsal.</li>
+        <li><span class="step-num">3</span>Reviens en contractant le dos. Inspire profondément à chaque descente.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">8–12 kg. L'amplitude maximale est clé. Respiration profonde = expansion thoracique.</div>
+      <span class="db-badge">🏋️ Haltère recommandé</span>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 90 sec</strong><br><span>Repos entre exercices : 2–3 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="mardi" data-id="m4">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">💪</div><div class="ex-info"><div class="ex-name">Curls biceps haltères (alterné)</div><div class="ex-meta">4 séries · 10–12 reps · Haltères</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Développe le volume et le pic des biceps. Les bras du physique cible sont bien définis avec un biceps bombé.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Debout, haltères le long du corps, paumes vers l'avant.</li>
+        <li><span class="step-num">2</span>Monte un bras à la fois vers l'épaule — coude fixe contre le corps.</li>
+        <li><span class="step-num">3</span>Descend lentement (4 sec) — la phase négative est cruciale pour la croissance.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">7–10 kg. Supine (rotation de la paume vers l'extérieur) en montant = plus d'activation du biceps. Descente LENTE.</div>
+      <span class="db-badge">🏋️ Haltères recommandés</span>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 60 sec</strong><br><span>Repos entre exercices : 2–3 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="mardi" data-id="m5">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🦅</div><div class="ex-info"><div class="ex-name">Superman + Bird Dog</div><div class="ex-meta">3 séries · 12 reps chaque</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Renforce le bas du dos et les érecteurs du rachis. Une colonne forte = meilleure posture = silhouette plus imposante.</p>
+      <div class="ex-section-title">Exécution Superman</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Allongé ventre, bras devant. Soulève bras + poitrine + jambes simultanément.</li>
+        <li><span class="step-num">2</span>Maintiens 2 sec en haut, redescend. 12 reps.</li>
+      </ul>
+      <div class="ex-section-title">Exécution Bird Dog</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>À 4 pattes, dos plat. Tends bras droit + jambe gauche à l'horizontale.</li>
+        <li><span class="step-num">2</span>Maintiens 3 sec, change de côté. 12 reps/côté.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Enchaîne les deux exercices sans repos entre eux — seule pause après les deux.</div>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 60 sec</strong><br><span>Repos entre exercices : 2 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ MERCREDI ═══════════════ -->
+<section class="day-section" id="section-mercredi">
+  <div class="day-header"><span class="day-tag">Mercredi</span><h2>Abdos · Core intense</h2><p>Six-pack — définition abdominale complète haut/bas/obliques</p></div>
+  <div class="progress-bar-wrap"><div class="pb-top"><span class="pb-label">Progression</span><span class="pb-count" id="count-mercredi">0 / 6</span></div><div class="pb-track"><div class="pb-fill" id="bar-mercredi"></div></div></div>
+
+  <div class="exercise-card" data-section="mercredi" data-id="me1">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🧲</div><div class="ex-info"><div class="ex-name">Crunch lesté (avec haltère)</div><div class="ex-meta">4 séries · 20 reps · Haltère</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Cible le droit de l'abdomen (six-pack). Ajouter un haltère léger = plus de résistance = plus de définition.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Allongé, genoux fléchis, haltère léger (2–5 kg) tenu sur la poitrine.</li>
+        <li><span class="step-num">2</span>Expire et contracte les abdos pour décoller les omoplates (10–15 cm).</li>
+        <li><span class="step-num">3</span>Redescend lentement sans toucher le sol — maintiens la tension constante.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Ne tire pas sur le cou. Pense à "écraser un citron" sous ton menton. Contraction maximale en haut.</div>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 45 sec</strong><br><span>Repos entre exercices : 90 sec</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="mercredi" data-id="me2">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">⬆️</div><div class="ex-info"><div class="ex-name">Relevés de jambes tendues</div><div class="ex-meta">4 séries · 15 reps</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Travaille les abdos INFÉRIEURS — la partie sous le nombril, la plus difficile à définir et la plus visible sur le physique cible.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Allongé, mains sous les fesses, jambes tendues à 45° (pas au sol).</li>
+        <li><span class="step-num">2</span>Monte les jambes à 90° en gardant le bas du dos PLAQUÉ au sol.</li>
+        <li><span class="step-num">3</span>Redescend lentement sans poser les pieds. Répète.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Si le dos se décolle, plie légèrement les genoux. Progressif : commence jambes fléchies, évolue vers jambes tendues.</div>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 45 sec</strong><br><span>Repos entre exercices : 90 sec</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="mercredi" data-id="me3">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🌀</div><div class="ex-info"><div class="ex-name">Russian Twist lesté</div><div class="ex-meta">4 séries · 20 reps (10/côté) · Haltère</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Travaille les obliques et affine la taille — donne la forme en V au torse et les abdos latéraux visibles.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Assis à 45°, jambes soulevées, haltère léger (3–5 kg) dans les mains.</li>
+        <li><span class="step-num">2</span>Tourne le buste à droite, haltère touche le sol côté droit.</li>
+        <li><span class="step-num">3</span>Reviens au centre, tourne à gauche. Rythme contrôlé.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Le mouvement vient du buste, pas des bras. Plus tu penches le dos, plus c'est difficile.</div>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 45 sec</strong><br><span>Repos entre exercices : 90 sec</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="mercredi" data-id="me4">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🎯</div><div class="ex-info"><div class="ex-name">Hollow body hold</div><div class="ex-meta">4 séries · 30–45 sec</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Le gainage des gymnastes. Active le transverse profond — "corset" musculaire qui aplatit et définit l'ensemble de la sangle abdominale.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Allongé sur le dos, bras tendus au-dessus de la tête.</li>
+        <li><span class="step-num">2</span>Soulève bras, épaules et jambes de quelques cm — corps en "coque de bateau".</li>
+        <li><span class="step-num">3</span>Le BAS DU DOS reste collé au sol. Respiration courte et continue.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Si le dos décolle, monte les jambes plus haut. Commence à 20 sec et progresse chaque semaine.</div>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 45 sec</strong><br><span>Repos entre exercices : 90 sec</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="mercredi" data-id="me5">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🕐</div><div class="ex-info"><div class="ex-name">Planche avant + latérale</div><div class="ex-meta">3 séries · 45 sec planche + 25 sec/côté latérale</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Gainage complet : transverse (planche avant) + obliques (latérale). Stabilise le core et donne la définition 3D des abdos.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Planche avant 45 sec : avant-bras, corps droit, abdos serrés, fessiers contractés.</li>
+        <li><span class="step-num">2</span>Sans repos : planche latérale droite 25 sec.</li>
+        <li><span class="step-num">3</span>Sans repos : planche latérale gauche 25 sec. = 1 série.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Ne laisse jamais les hanches tomber. Qualité > durée. Augmente de 5 sec par semaine.</div>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 60 sec</strong><br><span>Repos entre exercices : 2 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="mercredi" data-id="me6">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">⚡</div><div class="ex-info"><div class="ex-name">V-ups + Mountain climbers</div><div class="ex-meta">3 séries · 12 V-ups + 30 sec MC</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Finisher cardio-abdo. Brûle les graisses et sollicite simultanément les abdos supérieurs/inférieurs.</p>
+      <div class="ex-section-title">Exécution V-ups</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Allongé, bras et jambes tendus. Monte jambes + buste simultanément, mains vers les chevilles.</li>
+        <li><span class="step-num">2</span>Redescend sans toucher le sol. 12 reps.</li>
+      </ul>
+      <div class="ex-section-title">Exécution Mountain climbers</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Position pompe bras tendus, ramène alternativement chaque genou vers la poitrine.</li>
+        <li><span class="step-num">2</span>30 sec au rythme soutenu. Hanches stables.</li>
+      </ul>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 60 sec</strong><br><span>Repos entre exercices : 2 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ JEUDI ═══════════════ -->
+<section class="day-section" id="section-jeudi">
+  <div class="day-header"><span class="day-tag">Jeudi</span><h2>Pectoraux · Épaules (2e séance)</h2><p>Intensification — pompes techniques + isolation haltères</p></div>
+  <div class="progress-bar-wrap"><div class="pb-top"><span class="pb-label">Progression</span><span class="pb-count" id="count-jeudi">0 / 5</span></div><div class="pb-track"><div class="pb-fill" id="bar-jeudi"></div></div></div>
+
+  <div class="exercise-card" data-section="jeudi" data-id="j1">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">💥</div><div class="ex-info"><div class="ex-name">Pompes classiques (progression)</div><div class="ex-meta">4 séries · 15–20 reps</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Volume élevé en deuxième séance pecs de la semaine. Objectif : pompage maximal et endurance musculaire.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Mains légèrement plus larges que les épaules. Corps aligné parfaitement.</li>
+        <li><span class="step-num">2</span>Descend la poitrine à 2 cm du sol, coudes à 45°.</li>
+        <li><span class="step-num">3</span>Remonte en explosant. Contracte les pecs en haut. Enchaîne sans pause.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Technique parfaite > nombre de reps. Si la forme se dégrade, arrête la série. Repos court pour maintenir l'intensité.</div>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 60 sec</strong><br><span>Repos entre exercices : 2 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="jeudi" data-id="j2">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🔥</div><div class="ex-info"><div class="ex-name">Pompes Pike (développé militaire sol)</div><div class="ex-meta">4 séries · 12 reps</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Simule le développé militaire — sculpte les épaules rondes du physique cible. Deuxième stimulus de la semaine.</div>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Position pompe → fesses vers le plafond (V inversé), pieds sur la pointe.</li>
+        <li><span class="step-num">2</span>Plie les coudes pour amener la tête vers le sol, nez entre les mains.</li>
+        <li><span class="step-num">3</span>Repousse vers le haut, reviens en V inversé. Contrôle total.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Pour progresser : mets les pieds sur le canapé (handstand push-up). Cela augmente dramatiquement la difficulté.</div>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 90 sec</strong><br><span>Repos entre exercices : 2 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="jeudi" data-id="j3">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">⬆️</div><div class="ex-info"><div class="ex-name">Élévations frontales (épaules avant)</div><div class="ex-meta">3 séries · 12 reps · Haltères</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Cible le deltoïde antérieur — la partie frontale des épaules. Complète le travail des élévations latérales pour des épaules complètes.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Debout, haltères devant les cuisses, paumes vers le bas.</li>
+        <li><span class="step-num">2</span>Lève un haltère vers l'avant jusqu'à hauteur des yeux, bras quasi-tendu.</li>
+        <li><span class="step-num">3</span>Redescend lentement, alterne les bras.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">4–7 kg. Pas d'élan. Si tu balances le corps, c'est trop lourd. Mouvement strict = résultats.</div>
+      <span class="db-badge">🏋️ Haltères légers (4–7 kg)</span>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 60 sec</strong><br><span>Repos entre exercices : 2 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="jeudi" data-id="j4">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">💪</div><div class="ex-info"><div class="ex-name">Curl concentré (pic biceps)</div><div class="ex-meta">3 séries · 12 reps/bras · Haltère</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Isole chaque biceps pour développer le "pic" — la hauteur du biceps contracté visible sur le physique cible.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Assis sur une chaise, coude calé contre la cuisse intérieure, haltère dans la main.</li>
+        <li><span class="step-num">2</span>Monte l'haltère vers l'épaule, contraction maximale en haut — serre fort 1 sec.</li>
+        <li><span class="step-num">3</span>Descend lentement (4 sec). Change de bras après 12 reps.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">7–10 kg. La contraction au sommet est la clé pour le pic. Visualise le biceps se contracter.</div>
+      <span class="db-badge">🏋️ Haltère recommandé</span>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 60 sec</strong><br><span>Repos entre exercices : 2 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="jeudi" data-id="j5">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🏃</div><div class="ex-info"><div class="ex-name">Burpees (finisher cardio)</div><div class="ex-meta">3 séries · 12 reps</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Finisher full-body. Brûle les graisses et révèle la définition musculaire — essentiel pour le look sec du physique cible.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Debout → accroupi, mains au sol → position pompe → pompe → retour accroupi.</li>
+        <li><span class="step-num">2</span>Saute en l'air, mains au-dessus de la tête, pieds qui décollent.</li>
+        <li><span class="step-num">3</span>Enchaîne sans pause entre les répétitions. Rythme soutenu.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Version step burpee (sans saut) si appartement ou genoux fragiles. Même bénéfice cardio.</div>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 90 sec</strong><br><span>Repos entre exercices : 2 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ VENDREDI ═══════════════ -->
+<section class="day-section" id="section-vendredi">
+  <div class="day-header"><span class="day-tag">Vendredi</span><h2>Jambes · Abdos · Full-body</h2><p>Finir la semaine en force — bas du corps + abdos explosifs</p></div>
+  <div class="progress-bar-wrap"><div class="pb-top"><span class="pb-label">Progression</span><span class="pb-count" id="count-vendredi">0 / 5</span></div><div class="pb-track"><div class="pb-fill" id="bar-vendredi"></div></div></div>
+
+  <div class="exercise-card" data-section="vendredi" data-id="v1">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🦵</div><div class="ex-info"><div class="ex-name">Goblet Squat haltère</div><div class="ex-meta">4 séries · 15 reps · Haltère</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Squat lesté qui développe les quadriceps, fessiers et ischio-jambiers. Des jambes musclées soutiennent la définition globale du physique.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Pieds largeur épaules, tiens un haltère vertical à deux mains contre la poitrine.</li>
+        <li><span class="step-num">2</span>Descend le plus bas possible (cuisses parallèles ou en dessous), dos droit.</li>
+        <li><span class="step-num">3</span>Remonte en poussant dans les talons, genoux dans l'axe des orteils.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">10–16 kg. Descente 3 sec, pause 1 sec en bas, remontée explosive = activation maximale.</div>
+      <span class="db-badge">🏋️ Haltère indispensable</span>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 90 sec</strong><br><span>Repos entre exercices : 2–3 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="vendredi" data-id="v2">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🎽</div><div class="ex-info"><div class="ex-name">Fentes avec haltères (marchées)</div><div class="ex-meta">3 séries · 12 reps/jambe · Haltères</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Travail unilatéral pour corriger les déséquilibres. Fessiers, quadriceps, ischio-jambiers en isolation.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Haltères dans chaque main (6–10 kg), grands pas en avant alternés.</li>
+        <li><span class="step-num">2</span>Genou avant à 90°, genou arrière à 2 cm du sol.</li>
+        <li><span class="step-num">3</span>Repousse vers l'avant sur le pied avant. Buste droit, regard vers l'avant.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Si tu n'as pas de place, fais les fentes alternées sur place. L'important c'est l'amplitude.</div>
+      <span class="db-badge">🏋️ Haltères pour progression</span>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 90 sec</strong><br><span>Repos entre exercices : 2–3 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="vendredi" data-id="v3">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🍑</div><div class="ex-info"><div class="ex-name">Hip Thrust lesté</div><div class="ex-meta">4 séries · 15 reps · Haltère</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Meilleur exercice pour les fessiers. Des fessiers développés améliorent la posture et la silhouette globale.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Dos appuyé sur le canapé, haltère (12–16 kg) posé sur les hanches, pieds à plat.</li>
+        <li><span class="step-num">2</span>Pousse dans les talons, monte les hanches jusqu'à alignement corps–cuisses.</li>
+        <li><span class="step-num">3</span>Contraction max des fessiers en haut, maintien 1 sec. Descend lentement.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Ne creuse pas le bas du dos en haut. Les fessiers DOIVENT brûler — sinon ajoute du poids.</div>
+      <span class="db-badge">🏋️ Haltère recommandé</span>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 90 sec</strong><br><span>Repos entre exercices : 2–3 min</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="vendredi" data-id="v4">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">🧲</div><div class="ex-info"><div class="ex-name">Crunch + Relevés de jambes enchaînés</div><div class="ex-meta">4 séries · 15+15 reps</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Superset abdos complet : haut (crunch) + bas (relevés) sans repos entre eux = intensité maximale.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>15 crunchs : décolle les omoplates, contraction forte, redescend sans toucher le sol.</li>
+        <li><span class="step-num">2</span>Sans repos : 15 relevés de jambes tendues, dos plaqué au sol.</li>
+        <li><span class="step-num">3</span>= 1 série. Repos 45 sec puis recommence.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Enchaîne sans pause entre crunch et relevés. La brûlure est normale et signe que ça travaille.</div>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 45 sec</strong><br><span>Repos entre exercices : 90 sec</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="exercise-card" data-section="vendredi" data-id="v5">
+    <div class="exercise-header" onclick="toggleCard(this)"><div class="ex-icon">⬆️</div><div class="ex-info"><div class="ex-name">Élévations mollets unilatérales</div><div class="ex-meta">4 séries · 20 reps/jambe</div></div><span class="ex-chevron">▶</span></div>
+    <div class="exercise-body">
+      <div class="ex-section-title">Pourquoi</div><p class="ex-desc">Mollets développés = jambes complètes et esthétiques. Travail unilatéral = force et amplitude maximale.</p>
+      <div class="ex-section-title">Exécution</div>
+      <ul class="steps-list">
+        <li><span class="step-num">1</span>Sur une marche, une jambe à la fois, haltère dans la main opposée.</li>
+        <li><span class="step-num">2</span>Monte sur la pointe au maximum, maintien 1 sec en haut.</li>
+        <li><span class="step-num">3</span>Descend sous le niveau de la marche pour l'amplitude complète.</li>
+      </ul>
+      <div class="ex-section-title">Conseil</div>
+      <div class="tip-box">Lent et contrôlé. La brûlure dans le mollet = signe de travail effectif. Tiens quelque chose pour l'équilibre.</div>
+      <div class="rest-info"><span class="rest-icon-b">⏱️</span><div class="rest-text"><strong>Repos entre séries : 45 sec</strong><br><span>Repos entre exercices : 90 sec</span></div></div>
+      <button class="done-btn" onclick="markDone(this)">✓ Exercice terminé</button>
+    </div>
+  </div>
+
+  <div class="nutrition-banner">
+    <h3>💚 Nutrition — Physique ciblé</h3>
+    <p>À 53 kg, pour obtenir ce physique : légère hypercalorie + haute protéine. Mange clean, pas de junk food. Hydratation : 2,5 L d'eau/jour min.</p>
+    <div class="nutrition-grid">
+      <div class="nutri-item"><div class="nutri-value">2 200</div><div class="nutri-label">Calories/j</div></div>
+      <div class="nutri-item"><div class="nutri-value">130g</div><div class="nutri-label">Protéines</div></div>
+      <div class="nutri-item"><div class="nutri-value">8h</div><div class="nutri-label">Sommeil</div></div>
+    </div>
+    <p style="margin-top:11px;font-size:11px;color:#888;">Sources : œufs, poulet, thon, yaourt grec, fromage blanc, whey. Mange dans les 30 min après l'entraînement.</p>
+  </div>
+</section>
+
+<!-- SAMEDI / DIMANCHE -->
+<section class="day-section" id="section-samedi">
+  <div class="rest-day"><div class="rest-icon">😴</div><h2>Repos actif</h2><p>Le muscle se construit pendant le repos.<br>Marche légère, étirements 15 min, 8h de sommeil.</p></div>
+</section>
+<section class="day-section" id="section-dimanche">
+  <div class="rest-day"><div class="rest-icon">🌿</div><h2>Récupération</h2><p>Prépare la semaine suivante.<br>Hydratation, nutrition soignée, sommeil prioritaire.</p></div>
+</section>
+
+</main>
+
+<script>
+// Navigation
+document.querySelectorAll('.day-pill').forEach(pill => {{
+  pill.addEventListener('click', () => {{
+    document.querySelectorAll('.day-pill').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.day-section').forEach(s => s.classList.remove('visible'));
+    pill.classList.add('active');
+    document.getElementById('section-' + pill.dataset.day).classList.add('visible');
+  }});
+}});
+
+// Week key — resets every Monday at midnight
+function getWeekKey() {{
+  const d = new Date();
+  // Monday = day 1, shift so week starts Monday
+  const day = d.getDay(); // 0=Sun, 1=Mon...
+  const mondayOffset = (day === 0) ? -6 : 1 - day;
+  const monday = new Date(d);
+  monday.setDate(d.getDate() + mondayOffset);
+  monday.setHours(0,0,0,0);
+  return 'fp_' + monday.getFullYear() + '_' + monday.getMonth() + '_' + monday.getDate();
+}}
+
+const WEEK_KEY = getWeekKey();
+
+function loadState() {{
+  try {{ return JSON.parse(localStorage.getItem(WEEK_KEY) || '{{}}'); }}
+  catch(e) {{ return {{}}; }}
+}}
+function saveState(state) {{
+  try {{ localStorage.setItem(WEEK_KEY, JSON.stringify(state)); }} catch(e) {{}}
+}}
+
+function initDoneState() {{
+  const state = loadState();
+  document.querySelectorAll('.exercise-card[data-id]').forEach(card => {{
+    if (state[card.dataset.id]) card.classList.add('done');
+  }});
+  ['lundi','mardi','mercredi','jeudi','vendredi'].forEach(updateProgress);
+  updatePillCounts();
+}}
+
+function toggleCard(header) {{
+  header.closest('.exercise-card').classList.toggle('open');
+}}
+
+function markDone(btn) {{
+  const card = btn.closest('.exercise-card');
+  card.classList.toggle('done');
+  if (card.classList.contains('open')) card.classList.remove('open');
+  const state = loadState();
+  if (card.classList.contains('done')) state[card.dataset.id] = true;
+  else delete state[card.dataset.id];
+  saveState(state);
+  updateProgress(card.dataset.section);
+  updatePillCounts();
+}}
+
+function updateProgress(section) {{
+  const all = document.querySelectorAll(`.exercise-card[data-section="${{section}}"]`);
+  const done = document.querySelectorAll(`.exercise-card[data-section="${{section}}"].done`);
+  const pct = all.length ? (done.length / all.length) * 100 : 0;
+  const bar = document.getElementById('bar-' + section);
+  const count = document.getElementById('count-' + section);
+  if (bar) bar.style.width = pct + '%';
+  if (count) count.textContent = done.length + ' / ' + all.length;
+}}
+
+function updatePillCounts() {{
+  ['lundi','mardi','mercredi','jeudi','vendredi'].forEach(day => {{
+    const all = document.querySelectorAll(`.exercise-card[data-section="${{day}}"]`);
+    const done = document.querySelectorAll(`.exercise-card[data-section="${{day}}"].done`);
+    const el = document.getElementById('dc-' + day);
+    if (!el) return;
+    if (done.length === all.length && all.length > 0) {{
+      el.textContent = '✓'; el.style.color = 'var(--green)';
+    }} else if (done.length > 0) {{
+      el.textContent = done.length + '/' + all.length; el.style.color = 'var(--orange2)';
+    }} else {{
+      el.textContent = '';
+    }}
+  }});
+}}
+
+// Auto-select today
+const days = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const today = days[new Date().getDay()];
+const todayPill = document.querySelector(`.day-pill[data-day="${{today}}"]`);
+if (todayPill) {{
+  document.querySelectorAll('.day-pill').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.day-section').forEach(s => s.classList.remove('visible'));
+  todayPill.classList.add('active');
+  document.getElementById('section-' + today).classList.add('visible');
+}}
+
+initDoneState();
+</script>
+</body>
+</html>'''
+
+with open('/mnt/user-data/outputs/fitness-programme.html', 'w') as f:
+    f.write(html)
+
+size = len(html)
+print(f"Written! Size: {size:,} chars")
+PYEOF
